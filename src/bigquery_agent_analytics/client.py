@@ -3125,11 +3125,11 @@ class Client:
       )
 
     # Endpoint precedence: config.endpoint wins when explicitly set.
-    # When config uses the default, fall back to client.endpoint —
+    # When omitted, fall back to client.endpoint —
     # but guard against legacy BQML model refs which are incompatible
     # with AI.GENERATE.
     _default_ep = CategoricalEvaluationConfig.model_fields["endpoint"].default
-    if config.endpoint != _default_ep:
+    if "endpoint" in config.model_fields_set:
       endpoint = config.endpoint
     elif self._is_legacy_model_ref(self.endpoint):
       endpoint = _default_ep

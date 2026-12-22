@@ -1536,7 +1536,8 @@ class TestEvaluateCategoricalEndpoint:
     assert "gemini-3.8-flash" in sql
     assert "proj.ds.my_model" not in sql
 
-  def test_config_endpoint_overrides_client(self):
+  @pytest.mark.parametrize("endpoint", ["gemini-2.0-flash", "gemini-3.8-flash"])
+  def test_config_endpoint_overrides_client(self, endpoint):
     """Explicit config.endpoint should take precedence over client."""
     mock_bq = _mock_bq_client()
     mock_bq.query.return_value.result.return_value = iter([])
@@ -1547,14 +1548,14 @@ class TestEvaluateCategoricalEndpoint:
         bq_client=mock_bq,
         endpoint="gemini-2.5-pro",
     )
-    config = _make_categorical_config(endpoint="gemini-2.0-flash")
+    config = _make_categorical_config(endpoint=endpoint)
     report = client.evaluate_categorical(config=config)
 
     sql = mock_bq.query.call_args[0][0]
-    assert "gemini-2.0-flash" in sql
+    assert endpoint in sql
 
-  def test_config_default_uses_client_endpoint(self):
-    """When config.endpoint is the default, client.endpoint should be
+  def test_omitted_endpoint_uses_client_endpoint(self):
+    """When config.endpoint is omitted, client.endpoint should be
     used (if it is not a legacy ref)."""
     mock_bq = _mock_bq_client()
     mock_bq.query.return_value.result.return_value = iter([])
@@ -1583,9 +1584,6 @@ class TestEvaluateCategoricalEndpoint:
         bq_client=mock_bq,
         endpoint="proj.ds.my_model",
     )
-    # Explicitly set — but same as default value.
-    # The precedence logic treats this as "not explicitly set" so
-    # it falls back to the legacy guard, which returns the default.
     config = _make_categorical_config(endpoint="gemini-3.8-flash")
     report = client.evaluate_categorical(config=config)
 
