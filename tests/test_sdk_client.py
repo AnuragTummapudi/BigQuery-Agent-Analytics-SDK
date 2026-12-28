@@ -3806,6 +3806,25 @@ class TestCategoricalEndpointLocation:
     assert client._resolve_ai_endpoint(_SHORT_NAME) == _GLOBAL_URL
     assert client._bq_client is None
 
+  @pytest.mark.parametrize(
+      "attribute, expected_dataset",
+      [("project_id", "other.analytics"), ("dataset_id", "test-project.other")],
+  )
+  def test_dataset_location_after_reassignment(
+      self, attribute, expected_dataset
+  ):
+    bq_client = self._mock_bq_client(
+        dataset_location="asia-south1", location=None
+    )
+    client = self._client(bq_client)
+    assert client._resolve_ai_endpoint(_SHORT_NAME) == _GLOBAL_URL
+
+    setattr(client, attribute, "other")
+    bq_client.get_dataset.return_value.location = "US"
+
+    assert client._resolve_ai_endpoint(_SHORT_NAME) == _SHORT_NAME
+    bq_client.get_dataset.assert_called_with(expected_dataset)
+
   def test_bq_client_location_is_read_on_every_call(self):
     """A location the client gets later wins over the cached dataset's."""
     bq_client = self._mock_bq_client(dataset_location="US", location=None)

@@ -880,7 +880,7 @@ class Client:
     self.gcs_bucket_name = gcs_bucket_name
     self._bq_client = bq_client
     self._warned_unlabeled_client = False
-    self._dataset_location: Optional[str] = None
+    self._dataset_location: Optional[tuple[str, str]] = None
     self._sdk_surface = sdk_surface
     self.endpoint = endpoint or DEFAULT_ENDPOINT
     self.connection_id = connection_id
@@ -3145,25 +3145,27 @@ class Client:
     for known in (
         getattr(getattr(self, "_bq_client", None), "location", None),
         self.location,
-        getattr(self, "_dataset_location", None),
     ):
       if isinstance(known, str) and known.strip():
         return known.strip()
+    dataset_path = f"{self.project_id}.{self.dataset_id}"
+    cached = getattr(self, "_dataset_location", None)
+    if cached is not None and cached[0] == dataset_path:
+      return cached[1]
     if (
         resolve_ai_generate_endpoint(self.project_id, endpoint, "asia-south1")
         == endpoint
     ):
       return None
     try:
-      dataset = self.bq_client.get_dataset(
-          f"{self.project_id}.{self.dataset_id}"
-      )
+      dataset = self.bq_client.get_dataset(dataset_path)
     except Exception as e:
       logger.debug("Could not read the dataset location: %s", e)
       return None
     if isinstance(dataset.location, str) and dataset.location.strip():
-      self._dataset_location = dataset.location.strip()
-      return self._dataset_location
+      location = dataset.location.strip()
+      self._dataset_location = (dataset_path, location)
+      return location
     return None
 
   def _resolve_ai_endpoint(self, endpoint: str) -> str:
